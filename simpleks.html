@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Metode Simpleks Dua Tahap</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .constraint-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)) 80px 80px;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: transform 0.2s;
+            margin: 10px 5px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result-section {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .phase {
+            background: #fff3e0;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+
+        .phase-title {
+            color: #e65100;
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .result-title {
+            color: #2e7d32;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+        }
+
+        .steps {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 11px;
+            overflow-x: auto;
+            display: block;
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: center;
+            min-width: 50px;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            position: sticky;
+            top: 0;
+        }
+
+        .pivot {
+            background: #ffeb3b;
+            font-weight: bold;
+        }
+
+        .artificial {
+            background: #ffcdd2;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        .iteration {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 20px;
+        }
+
+        .example-section {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .info-box {
+            background: #e1f5fe;
+            padding: 15px;
+            border-left: 4px solid #0288d1;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+    </style>
+    <link rel="shortcut icon" href="icon.jpg">
+</head>
+
+<body>
+    <div class="container">
+        <h1>🔢 Kalkulator Metode Simpleks Dua Tahap</h1>
+        <p class="subtitle">Two-Phase Simplex Method untuk semua jenis kendala</p>
+
+        <div class="example-section">
+            <h4>📝 Contoh Masalah dengan Kendala ≥ dan =:</h4>
+            <p><strong>Minimasi:</strong> Z = 2x₁ + 3x₂</p>
+            <p><strong>Kendala:</strong></p>
+            <p>x₁ + x₂ ≥ 4</p>
+            <p>x₁ + 3x₂ ≥ 6</p>
+            <button onclick="loadExample1()">Muat Contoh 1</button>
+
+            <hr style="margin: 15px 0;">
+
+            <h4>📝 Contoh Masalah dengan Kendala Campuran:</h4>
+            <p><strong>Maksimasi:</strong> Z = 3x₁ + 2x₂</p>
+            <p><strong>Kendala:</strong></p>
+            <p>2x₁ + x₂ ≤ 18</p>
+            <p>2x₁ + 3x₂ ≥ 10</p>
+            <p>3x₁ + x₂ = 12</p>
+            <button onclick="loadExample2()">Muat Contoh 2</button>
+        </div>
+
+        <div class="input-section">
+            <div class="form-group">
+                <label>Tipe Optimasi:</label>
+                <select id="optType">
+                    <option value="max">Maksimasi</option>
+                    <option value="min">Minimasi</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Jumlah Variabel Keputusan:</label>
+                <input type="number" id="numVars" min="2" max="5" value="2">
+            </div>
+
+            <div class="form-group">
+                <label>Jumlah Kendala (Constraints):</label>
+                <input type="number" id="numConstraints" min="1" max="6" value="2">
+            </div>
+
+            <button onclick="generateForm()">Generate Form</button>
+        </div>
+
+        <div id="objectiveFunction" style="display:none;" class="input-section">
+            <h3>Fungsi Objektif</h3>
+            <div id="objFuncInputs"></div>
+        </div>
+
+        <div id="constraintsSection" style="display:none;" class="input-section">
+            <h3>Kendala (Constraints)</h3>
+            <div id="constraintsInputs"></div>
+            <button onclick="solve()">🚀 Hitung dengan Metode Dua Tahap</button>
+        </div>
+
+        <div id="result" class="result-section"></div>
+    </div>
+
+    <script>
+        let numVars = 2;
+        let numConstraints = 2;
+        const EPSILON = 1e-10;
+
+        function loadExample1() {
+            document.getElementById('numVars').value = 2;
+            document.getElementById('numConstraints').value = 2;
+            document.getElementById('optType').value = 'min';
+            generateForm();
+
+            document.getElementById('c0').value = 2;
+            document.getElementById('c1').value = 3;
+
+            document.getElementById('a0_0').value = 1;
+            document.getElementById('a0_1').value = 1;
+            document.getElementById('sign0').value = '>=';
+            document.getElementById('b0').value = 4;
+
+            document.getElementById('a1_0').value = 1;
+            document.getElementById('a1_1').value = 3;
+            document.getElementById('sign1').value = '>=';
+            document.getElementById('b1').value = 6;
+        }
+
+        function loadExample2() {
+            document.getElementById('numVars').value = 2;
+            document.getElementById('numConstraints').value = 3;
+            document.getElementById('optType').value = 'max';
+            generateForm();
+
+            document.getElementById('c0').value = 3;
+            document.getElementById('c1').value = 2;
+
+            document.getElementById('a0_0').value = 2;
+            document.getElementById('a0_1').value = 1;
+            document.getElementById('sign0').value = '<=';
+            document.getElementById('b0').value = 18;
+
+            document.getElementById('a1_0').value = 2;
+            document.getElementById('a1_1').value = 3;
+            document.getElementById('sign1').value = '>=';
+            document.getElementById('b1').value = 10;
+
+            document.getElementById('a2_0').value = 3;
+            document.getElementById('a2_1').value = 1;
+            document.getElementById('sign2').value = '=';
+            document.getElementById('b2').value = 12;
+        }
+
+        function generateForm() {
+            numVars = parseInt(document.getElementById('numVars').value);
+            numConstraints = parseInt(document.getElementById('numConstraints').value);
+
+            let objHtml = '<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">';
+            objHtml += '<span>Z =</span>';
+            for (let i = 0; i < numVars; i++) {
+                objHtml += `<input type="number" id="c${i}" value="0" style="width:80px;" placeholder="c${i+1}">`;
+                objHtml += `<span>x${i+1}</span>`;
+                if (i < numVars - 1) objHtml += '<span>+</span>';
+            }
+            objHtml += '</div>';
+            document.getElementById('objFuncInputs').innerHTML = objHtml;
+            document.getElementById('objectiveFunction').style.display = 'block';
+
+            let constHtml = '';
+            for (let i = 0; i < numConstraints; i++) {
+                constHtml += '<div class="constraint-row">';
+                for (let j = 0; j < numVars; j++) {
+                    constHtml += `<input type="number" id="a${i}_${j}" value="0" placeholder="a${i+1}${j+1}">`;
+                }
+                constHtml += `<select id="sign${i}">
+                    <option value="<=">≤</option>
+                    <option value=">=">≥</option>
+                    <option value="=">=</option>
+                </select>`;
+                constHtml += `<input type="number" id="b${i}" value="0" placeholder="b${i+1}">`;
+                constHtml += '</div>';
+            }
+            document.getElementById('constraintsInputs').innerHTML = constHtml;
+            document.getElementById('constraintsSection').style.display = 'block';
+        }
+
+        function solve() {
+            try {
+                const optType = document.getElementById('optType').value;
+
+                let c = [];
+                for (let i = 0; i < numVars; i++) {
+                    c.push(parseFloat(document.getElementById(`c${i}`).value));
+                }
+
+                let A = [];
+                let b = [];
+                let signs = [];
+
+                for (let i = 0; i < numConstraints; i++) {
+                    let row = [];
+                    for (let j = 0; j < numVars; j++) {
+                        row.push(parseFloat(document.getElementById(`a${i}_${j}`).value));
+                    }
+                    A.push(row);
+                    b.push(parseFloat(document.getElementById(`b${i}`).value));
+                    signs.push(document.getElementById(`sign${i}`).value);
+                }
+
+                const result = twoPhaseSimplexMethod(c, A, b, signs, optType);
+                displayResult(result, optType, c);
+
+            } catch (error) {
+                document.getElementById('result').innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                document.getElementById('result').classList.add('show');
+            }
+        }
+
+        function twoPhaseSimplexMethod(c, A, b, signs, optType) {
+            const m = A.length;
+            const n = c.length;
+
+            // Validate RHS
+            for (let i = 0; i < m; i++) {
+                if (b[i] < 0) {
+                    A[i] = A[i].map(x => -x);
+                    b[i] = -b[i];
+                    signs[i] = signs[i] === '<=' ? '>=' : '<=';
+                }
+            }
+
+            // Build Phase 1 tableau
+            let numSlack = 0;
+            let numArtificial = 0;
+            let artificialVars = [];
+
+            for (let i = 0; i < m; i++) {
+                if (signs[i] === '<=' || signs[i] === '>=') numSlack++;
+                if (signs[i] === '>=' || signs[i] === '=') {
+                    numArtificial++;
+                    artificialVars.push(i);
+                }
+            }
+
+            // Create Phase 1 tableau
+            let tableau = [];
+            let basis = [];
+            let slackIndex = n;
+            let artificialIndex = n + numSlack;
+
+            for (let i = 0; i < m; i++) {
+                let row = [...A[i]];
+
+                // Add slack variables
+                for (let j = 0; j < m; j++) {
+                    if (signs[j] === '<=') {
+                        row.push(i === j ? 1 : 0);
+                    } else if (signs[j] === '>=') {
+                        row.push(i === j ? -1 : 0);
+                    }
+                }
+
+                // Add artificial variables
+                for (let j = 0; j < numArtificial; j++) {
+                    if (artificialVars[j] === i) {
+                        row.push(1);
+                    } else {
+                        row.push(0);
+                    }
+                }
+
+                row.push(b[i]);
+                tableau.push(row);
+
+                // Set basis
+                if (signs[i] === '<=') {
+                    basis.push(slackIndex + i);
+                } else {
+                    basis.push(artificialIndex + artificialVars.indexOf(i));
+                }
+            }
+
+            // Phase 1 objective: minimize sum of artificial variables
+            let phase1Obj = new Array(tableau[0].length).fill(0);
+            for (let j = 0; j < numArtificial; j++) {
+                phase1Obj[artificialIndex + j] = 1;
+            }
+
+            // Adjust objective row for basic artificial variables
+            for (let i = 0; i < m; i++) {
+                if (basis[i] >= artificialIndex) {
+                    for (let j = 0; j < tableau[0].length; j++) {
+                        phase1Obj[j] -= tableau[i][j];
+                    }
+                }
+            }
+
+            tableau.push(phase1Obj);
+
+            // PHASE 1
+            let phase1Iterations = [];
+            let phase1Result = runSimplex(tableau, basis, phase1Iterations, 1);
+
+            // Check if Phase 1 found feasible solution
+            let phase1Value = tableau[m][tableau[0].length - 1];
+            if (Math.abs(phase1Value) > EPSILON) {
+                throw new Error('Tidak ada solusi feasible (Phase 1 gagal)');
+            }
+
+            // Remove artificial variables from tableau
+            let phase2Tableau = [];
+            for (let i = 0; i < m; i++) {
+                let row = tableau[i].slice(0, n + numSlack);
+                row.push(tableau[i][tableau[i].length - 1]);
+                phase2Tableau.push(row);
+            }
+
+            // Build Phase 2 objective row
+            let phase2Obj = new Array(phase2Tableau[0].length).fill(0);
+            for (let i = 0; i < n; i++) {
+                phase2Obj[i] = optType === 'max' ? -c[i] : c[i];
+            }
+
+            // Adjust for basic variables
+            for (let i = 0; i < m; i++) {
+                if (basis[i] < phase2Obj.length - 1) {
+                    let coef = phase2Obj[basis[i]];
+                    if (Math.abs(coef) > EPSILON) {
+                        for (let j = 0; j < phase2Tableau[0].length; j++) {
+                            phase2Obj[j] -= coef * phase2Tableau[i][j];
+                        }
+                    }
+                }
+            }
+
+            phase2Tableau.push(phase2Obj);
+
+            // PHASE 2
+            let phase2Iterations = [];
+            let phase2Result = runSimplex(phase2Tableau, basis, phase2Iterations, 2);
+
+            // Extract solution
+            let solution = new Array(n).fill(0);
+            for (let i = 0; i < m; i++) {
+                if (basis[i] < n) {
+                    solution[basis[i]] = phase2Tableau[i][phase2Tableau[i].length - 1];
+                }
+            }
+
+            let optimalValue = phase2Tableau[m][phase2Tableau[m].length - 1];
+            if (optType === 'max') {
+                optimalValue = -optimalValue;
+            }
+
+            return {
+                solution: solution,
+                optimalValue: optimalValue,
+                phase1Iterations: phase1Iterations,
+                phase2Iterations: phase2Iterations,
+                numArtificial: numArtificial,
+                phase1Value: phase1Value
+            };
+        }
+
+        function runSimplex(tableau, basis, iterations, phase) {
+            const m = tableau.length - 1;
+            let iter = 0;
+            const maxIter = 100;
+
+            while (iter < maxIter) {
+                iterations.push({
+                    tableau: JSON.parse(JSON.stringify(tableau)),
+                    basis: [...basis],
+                    iter: iter
+                });
+
+                // Find entering variable
+                let enteringCol = -1;
+                let mostNegative = -EPSILON;
+
+                for (let j = 0; j < tableau[0].length - 1; j++) {
+                    if (tableau[m][j] < mostNegative) {
+                        mostNegative = tableau[m][j];
+                        enteringCol = j;
+                    }
+                }
+
+                if (enteringCol === -1) break;
+
+                // Find leaving variable
+                let leavingRow = -1;
+                let minRatio = Infinity;
+
+                for (let i = 0; i < m; i++) {
+                    if (tableau[i][enteringCol] > EPSILON) {
+                        let ratio = tableau[i][tableau[0].length - 1] / tableau[i][enteringCol];
+                        if (ratio >= -EPSILON && ratio < minRatio) {
+                            minRatio = ratio;
+                            leavingRow = i;
+                        }
+                    }
+                }
+
+                if (leavingRow === -1) {
+                    throw new Error('Solusi unbounded');
+                }
+
+                basis[leavingRow] = enteringCol;
+
+                // Pivot
+                let pivotElement = tableau[leavingRow][enteringCol];
+                for (let j = 0; j < tableau[0].length; j++) {
+                    tableau[leavingRow][j] /= pivotElement;
+                }
+
+                for (let i = 0; i <= m; i++) {
+                    if (i !== leavingRow) {
+                        let factor = tableau[i][enteringCol];
+                        for (let j = 0; j < tableau[0].length; j++) {
+                            tableau[i][j] -= factor * tableau[leavingRow][j];
+                        }
+                    }
+                }
+
+                iter++;
+            }
+
+            return {
+                tableau,
+                basis
+            };
+        }
+
+        function displayResult(result, optType, c) {
+            let html = `<div class="result-title">✅ Hasil Metode Simpleks Dua Tahap</div>`;
+
+            // Phase 1 Info
+            html += `<div class="phase">`;
+            html += `<div class="phase-title">📊 TAHAP 1: Mencari Solusi Feasible</div>`;
+            html += `<div class="info-box">`;
+            html += `<p><strong>Variabel Artificial:</strong> ${result.numArtificial}</p>`;
+            html += `<p><strong>Nilai Objektif Phase 1:</strong> ${result.phase1Value.toFixed(6)}</p>`;
+            if (Math.abs(result.phase1Value) < EPSILON) {
+                html += `<p style="color: green;">✓ Solusi feasible ditemukan! Lanjut ke Phase 2</p>`;
+            }
+            html += `</div>`;
+            html += `<p><strong>Iterasi Phase 1:</strong> ${result.phase1Iterations.length}</p>`;
+            html += `</div>`;
+
+            // Phase 2 Info
+            html += `<div class="phase">`;
+            html += `<div class="phase-title">🎯 TAHAP 2: Optimasi Fungsi Objektif Asli</div>`;
+            html += `<p><strong>Iterasi Phase 2:</strong> ${result.phase2Iterations.length}</p>`;
+            html += `</div>`;
+
+            // Final Solution
+            html += `<div class="steps">`;
+            html += `<h3>🏆 Solusi Optimal:</h3>`;
+            html +=
+                `<p style="font-size:1.3em; color:#2e7d32;"><strong>Z${optType === 'max' ? 'maks' : 'min'} = ${result.optimalValue.toFixed(4)}</strong></p>`;
+            html += `<p><strong>Variabel Keputusan:</strong></p>`;
+            html += `<ul>`;
+            for (let i = 0; i < result.solution.length; i++) {
+                html += `<li>x<sub>${i+1}</sub> = ${result.solution[i].toFixed(4)}</li>`;
+            }
+            html += `</ul>`;
+
+            // Verification
+            let zValue = 0;
+            for (let i = 0; i < result.solution.length; i++) {
+                zValue += c[i] * result.solution[i];
+            }
+            html += `<p><strong>Verifikasi:</strong> Z = `;
+            for (let i = 0; i < result.solution.length; i++) {
+                html += `${c[i]}(${result.solution[i].toFixed(4)})`;
+                if (i < result.solution.length - 1) html += ' + ';
+            }
+            html += ` = ${zValue.toFixed(4)}</p>`;
+            html += `</div>`;
+
+            // Display Phase 1 iterations
+            html += `<div class="phase">`;
+            html += `<h3>📋 Iterasi Phase 1:</h3>`;
+            for (let i = 0; i < Math.min(result.phase1Iterations.length, 10); i++) {
+                html += `<div class="iteration">`;
+                html += `<h4>Iterasi ${i}</h4>`;
+                html += createTableauTable(result.phase1Iterations[i].tableau, result.phase1Iterations[i].basis,
+                    numVars, true);
+                html += `</div>`;
+            }
+            html += `</div>`;
+
+            // Display Phase 2 iterations
+            html += `<div class="phase">`;
+            html += `<h3>📋 Iterasi Phase 2:</h3>`;
+            for (let i = 0; i < Math.min(result.phase2Iterations.length, 10); i++) {
+                html += `<div class="iteration">`;
+                html += `<h4>Iterasi ${i}</h4>`;
+                html += createTableauTable(result.phase2Iterations[i].tableau, result.phase2Iterations[i].basis,
+                    numVars, false);
+                html += `</div>`;
+            }
+            html += `</div>`;
+
+            document.getElementById('result').innerHTML = html;
+            document.getElementById('result').classList.add('show');
+        }
+
+        function createTableauTable(tableau, basis, numVars, isPhase1) {
+            let html = '<table><thead><tr><th>Basis</th>';
+
+            for (let j = 0; j < tableau[0].length - 1; j++) {
+                if (j < numVars) {
+                    html += `<th>x<sub>${j+1}</sub></th>`;
+                } else if (isPhase1 && j >= tableau[0].length - 1 - basis.filter(b => b >= numVars + numConstraints)
+                    .length) {
+                    html += `<th class="artificial">A<sub>${j-numVars-numConstraints+1}</sub></th>`;
+                } else {
+                    html += `<th>s<sub>${j-numVars+1}</sub></th>`;
+                }
+            }
+            html += '<th>RHS</th></tr></thead><tbody>';
+
+            for (let i = 0; i < tableau.length - 1; i++) {
+                html += '<tr>';
+                if (basis[i] < numVars) {
+                    html += `<td>x<sub>${basis[i]+1}</sub></td>`;
+                } else {
+                    html += `<td>s<sub>${basis[i]-numVars+1}</sub></td>`;
+                }
+
+                for (let j = 0; j < tableau[i].length; j++) {
+                    html += `<td>${tableau[i][j].toFixed(3)}</td>`;
+                }
+                html += '</tr>';
+            }
+
+            html += '<tr style="background:#f0f0f0;"><td><strong>Z</strong></td>';
+            for (let j = 0; j < tableau[tableau.length - 1].length; j++) {
+                html += `<td><strong>${tableau[tableau.length-1][j].toFixed(3)}</strong></td>`;
+            }
+            html += '</tr>';
+
+            html += '</tbody></table>';
+            return html;
+        }
+
+        window.onload = function () {
+            generateForm();
+        }
+    </script>
+</body>
+
+</html>
